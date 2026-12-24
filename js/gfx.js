@@ -105,7 +105,7 @@ const _c = new T.Color();
 // ---- görüntüleyici
 export const V = { r: null, w: 0, h: 0, dpr: 1, stage: null, slow: 0, fps: 60 };
 export function initView(cv) {
-  V.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; V.dpr = Math.min(devicePixelRatio || 1, 2); resize(); addEventListener('resize', resize);
+  V.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; const mob = matchMedia('(pointer: coarse)').matches; if (mob) V.r.shadowMap.type = T.PCFShadowMap; V.dpr = Math.min(devicePixelRatio || 1, mob ? 1.5 : 2); resize(); addEventListener('resize', resize);
 }
 export function resize() { V.w = innerWidth; V.h = innerHeight; const mw = Math.min(V.w, V.h * .72); V.w = Math.round(V.w > mw * 1.02 ? mw : V.w); V.r.setPixelRatio(V.dpr); V.r.setSize(V.w, V.h, false); document.documentElement.style.setProperty('--vw', V.w / 100 + 'px'); V.stage?.resize?.(); if (V.stage) fit(V.stage); }
 function fit(s) { s.cam.aspect = V.w / V.h; s.cam.updateProjectionMatrix(); }
