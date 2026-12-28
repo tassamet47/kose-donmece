@@ -87,3 +87,4 @@ textarea,input{width:100%;font:500 calc(var(--vw)*4) Rubik;border:2px solid var(
 @keyframes sway{0%{transform:translateY(-120%) rotate(-9deg)}60%{transform:rotate(3deg)}100%{transform:none}}@keyframes bob{to{transform:translateY(calc(var(--vw)*-.6))}}
 @media (prefers-reduced-motion:reduce){#load .lt,#load .lb svg{animation:none}}
 .tabs{padding-top:calc(var(--vw)*2.2)!important;margin-top:calc(var(--vw)*-1.8)}
+.g-yazi .bd{zoom:1.12}.g-kon canvas{filter:contrast(1.15) saturate(1.1)}.g-hrk *,.g-hrk *::before,.g-hrk *::after{animation-duration:.01s!important;transition-duration:.01s!important}
