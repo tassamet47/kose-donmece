@@ -1,5 +1,5 @@
 // 3B motor: model paketi, tek ortak malzeme, karakter, araba, parçacık, sahne yöneticisi
-import * as T from 'three';
+import * as T from 'three'; import { Hat, hafif } from './gorsel.js';
 export { T };
 export const U = { night: { value: 0 }, bend: { value: 0 }, bendx: { value: 0 }, time: { value: 0 } };
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -25,16 +25,16 @@ export function geo(t) { if (!H.m[t]) { console.warn('model yok', t); t = 'car/b
 export function size(t) { const g = geo(t); return g.boundingBox.getSize(new T.Vector3()); }
 // ---- malzeme
 function patch(m, win) {
-  m.onBeforeCompile = s => {
+  m.onBeforeCompile = s => { hafif(s);
     s.uniforms.uNight = U.night; s.uniforms.uBend = U.bend; s.uniforms.uBendX = U.bendx;
     s.vertexShader = 'uniform float uBend,uBendX;\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR_ALPHA\nvColor.rgb=pow(vColor.rgb,vec3(2.2));\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\nfloat bz=mvPosition.z*mvPosition.z;mvPosition.y-=bz*uBend;mvPosition.x+=bz*uBendX;gl_Position=projectionMatrix*mvPosition;');
     if (win) s.fragmentShader = 'uniform float uNight;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.0,.72,.34)*step(.5,vColor.a)*uNight*.95;');
   }; m.customProgramCacheKey = () => 'kd' + win; return m;
 }
-export const MAT = patch(new T.MeshLambertMaterial({ vertexColors: true }), 1);
-export const CMAT = patch(new T.MeshLambertMaterial({ vertexColors: true }), 0);
+export const MAT = patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .7 }), 1);
+export const CMAT = patch(new T.MeshStandardMaterial({ vertexColors: true, roughness: .38 }), 0);
 export const GLOW = (c, o = 1) => { const m = new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, depthWrite: o >= 1, side: 2 }); return patch(m, 0); };
-export const FLAT = c => patch(new T.MeshLambertMaterial({ color: c }), 0);
+export const FLAT = c => patch(new T.MeshStandardMaterial({ color: c, roughness: .6 }), 0);
 export function mesh(t, s = 1, shadow = true) { const m = new T.Mesh(geo(t), /^(car|sea|gun|chr|food|pir|road)/.test(t) ? CMAT : MAT); m.scale.setScalar(s); m.castShadow = shadow; m.receiveShadow = true; return m; }
 // Çok sayıda durağan modeli tek geometriye çevirir. items: [tag,x,y,z,ry,s,tint?]
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _v = new T.Vector3(), _s = new T.Vector3(), _n = new T.Matrix3(), _e = new T.Euler();
@@ -105,14 +105,14 @@ const _c = new T.Color();
 // ---- görüntüleyici
 export const V = { r: null, w: 0, h: 0, dpr: 1, stage: null, slow: 0, fps: 60 };
 export function initView(cv) {
-  V.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; const mob = matchMedia('(pointer: coarse)').matches; if (mob) V.r.shadowMap.type = T.PCFShadowMap; V.dpr = Math.min(devicePixelRatio || 1, mob ? 1.5 : 2); resize(); addEventListener('resize', resize);
+  V.r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; const mob = matchMedia('(pointer: coarse)').matches; if (mob) V.r.shadowMap.type = T.PCFShadowMap; V.hat = new Hat(V.r, { ad: 'kose', tel: mob, isik: [.42, 1.45], a: { ao: .9, aoR: .5, bloom: .5, esik: 1.1, poz: 1.04, doy: 1.02, kon: .1 } }); resize(); addEventListener('resize', resize);
 }
-export function resize() { V.w = innerWidth; V.h = innerHeight; const mw = Math.min(V.w, V.h * .72); V.w = Math.round(V.w > mw * 1.02 ? mw : V.w); V.r.setPixelRatio(V.dpr); V.r.setSize(V.w, V.h, false); document.documentElement.style.setProperty('--vw', V.w / 100 + 'px'); V.stage?.resize?.(); if (V.stage) fit(V.stage); }
+export function resize() { V.w = innerWidth; V.h = innerHeight; const mw = Math.min(V.w, V.h * .72); V.w = Math.round(V.w > mw * 1.02 ? mw : V.w); V.hat.boyut(V.w, V.h); document.documentElement.style.setProperty('--vw', V.w / 100 + 'px'); V.stage?.resize?.(); if (V.stage) fit(V.stage); }
 function fit(s) { s.cam.aspect = V.w / V.h; s.cam.updateProjectionMatrix(); }
 export class Stage {
   constructor({ sky = '#8fd3ff', fog, fov = 50, sun = 2.4, hemi = 1.5, shadow = 14, dir = [6, 12, 5], far = 260, ground = '#c9b6a0' } = {}) {
     this.scene = new T.Scene(); this.scene.background = new T.Color(sky); if (fog) this.scene.fog = new T.Fog(fog[2] || sky, fog[0], fog[1]); this.cam = new T.PerspectiveCamera(fov, V.w / V.h, .1, far);
-    this.hemi = new T.HemisphereLight('#eaf3ff', ground, hemi); this.scene.add(this.hemi); const s = this.sun = new T.DirectionalLight('#fff0d4', sun); this.sdir = new T.Vector3(...dir); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const c = s.shadow.camera; c.left = c.bottom = -shadow; c.right = c.top = shadow; c.far = 60; s.shadow.bias = -.0012; s.shadow.normalBias = .03; this.scene.add(s, s.target); this.bits = new Bits(this.scene); this.sh = 0; this.t = 0; this.follow(0, 0, 0);
+    this.hemi = new T.HemisphereLight('#eaf3ff', ground, hemi); this.scene.add(this.hemi); const s = this.sun = new T.DirectionalLight('#fff0d4', sun); this.sdir = new T.Vector3(...dir); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const c = s.shadow.camera; c.left = c.bottom = -shadow; c.right = c.top = shadow; c.far = 60; s.shadow.bias = -.0012; s.shadow.normalBias = .03; this.scene.add(s, s.target); V.hat.cevre(this.scene, { ust: sky, ufuk: '#' + new T.Color(sky).lerp(new T.Color('#ffffff'), .5).getHexString(), yer: ground, gun: '#fff0d4', yon: new T.Vector3(...dir), g: .6 }); this.bits = new Bits(this.scene); this.sh = 0; this.t = 0; this.follow(0, 0, 0);
   }
   follow(x, y, z) { x = Math.round(x / 2) * 2; z = Math.round(z / 2) * 2; this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).add(this.sdir.clone().multiplyScalar(2)); }
   shake() { } // ekran sarsıntısı bilerek yok (mide bulantısı)
@@ -122,8 +122,8 @@ export class Stage {
 }
 export function setStage(s) { V.stage = s; V.sf = 0; U.bend.value = s.bend || 0; U.bendx.value = 0; s.resize?.(); fit(s); }
 export function frame(dt) {
-  const s = V.stage; if (!s) return; U.time.value += dt; s.tick(dt); { const sm = V.r.shadowMap; sm.autoUpdate = !s.lazy; if (s.lazy && (V.sf = (V.sf || 0) + 1) % s.lazy === 1) sm.needsUpdate = true; V.r.render(s.scene, s.cam); };
-  V.fps = lerp(V.fps, 1 / Math.max(dt, .001), .03); V.slow = V.fps < 42 ? V.slow + dt : Math.max(0, V.slow - dt); if (V.slow > 3 && !V.lock) { V.slow = 0; if (V.dpr > 1) { V.dpr = Math.max(1, V.dpr - .4); resize(); } else if (V.r.shadowMap.enabled) { V.r.shadowMap.enabled = false; MAT.needsUpdate = CMAT.needsUpdate = true; s.sun.castShadow = false; } }
+  const s = V.stage; if (!s) return; U.time.value += dt; s.tick(dt); { const sm = V.r.shadowMap; sm.autoUpdate = !s.lazy; if (s.lazy && (V.sf = (V.sf || 0) + 1) % s.lazy === 1) sm.needsUpdate = true; V.hat.kilit = V.lock; V.hat.ciz(s.scene, s.cam, s.sun); };
+  V.fps = lerp(V.fps, 1 / Math.max(dt, .001), .03);
 }
 export const ray = new T.Raycaster();
 export function hitPlane(s, x, y, h = 0) { ray.setFromCamera(new T.Vector2(x / V.w * 2 - 1, 1 - y / V.h * 2), s.cam); const d = ray.ray; const k = (h - d.origin.y) / d.direction.y; return k > 0 ? d.origin.clone().addScaledVector(d.direction, k) : null; }
