@@ -29,7 +29,7 @@ function chunk(th, id) {
 }
 export class Drive extends Stage {
   constructor(c, api) {
-    const id = c.theme, th = THEMES[id]; super({ sky: th.sky, fog: [...th.fog], fov: 58, sun: th.sun, hemi: th.hemi || 1.6, shadow: 16, dir: [7, 13, 6], far: 220 }); U.night.value = th.night; this.bend = .0011; Object.assign(this, { c, api, th, sea: id === 'deniz' });
+    const id = c.theme, th = THEMES[id]; super({ sky: th.sky, fog: [...th.fog], fov: 50, sun: th.sun, hemi: th.hemi || 1.6, shadow: 16, dir: [7, 13, 6], far: 220 }); U.night.value = th.night; this.bend = .0006; Object.assign(this, { c, api, th, sea: id === 'deniz' });
     this.ch = []; for (let i = 0; i < 5; i++) { const g = chunk(th, id); g.position.z = 24 - i * CL; this.scene.add(g); this.ch.push(g); }
     const sp = c.sp || 4, hp = c.hp || 4; this.gr = c.gr || 5; this.v0 = 14 + sp * .75 + (c.fast || 0); this.v = 6; this.hpm = this.hp = c.mode === 'chase' ? 4 + Math.round(hp / 3) : 3 + Math.round(hp / 5); this.x = this.tx = 1.05; this.z = 0; this.len = c.len; this.inv = 0; this.nit = c.mode === 'race' || c.mode === 'chase' ? 40 : 0; this.boost = 0; this.combo = 0; this.near = 0; this.score = 0; this.tr = []; this.obj = []; this.nextT = -30; this.steer = 0; this.over = 0; this.hits = 0; this.dens = (c.dens || 1) * (1 + (c.diff || 0) * .25);
     const tag = (c.sea || this.sea ? 'sea/' : 'car/') + c.car; this.car = new Car(tag, c.col, this.sea ? Math.min(1.1, 3 / size(tag).z) : 1); this.car.rotation.y = Math.PI; this.scene.add(this.car); this.bw = this.sea ? 1.2 : 1.35; this.rock = 0;
@@ -97,7 +97,7 @@ export class Drive extends Stage {
     this['tick_' + this.c.mode]?.(dt, go);
     this.ht = (this.ht || 0) - dt; if (this.ht < 0) { this.ht = .2; this.hud(); }
     if (-this.z >= this.len && !this.over) this.finish();
-    const fx = this.x * .62; this.cam.position.set(damp(this.cam.position.x, fx, 5, dt), damp(this.cam.position.y, 5.6, 3, dt), this.z + 8.6 + (this.boost > 0 ? 1.2 : 0)); this.cam.lookAt(fx * 1.02, 1, this.z - 7); const f = 58 + (this.boost > 0 ? 12 : 0) + this.v * .1; if (Math.abs(this.cam.fov - f) > .2) { this.cam.fov = damp(this.cam.fov, f, 5, dt); this.cam.updateProjectionMatrix(); } U.bendx.value = Math.sin(this.z * .006) * .0009;
+    const fx = this.x * .45; this.cam.position.set(damp(this.cam.position.x, fx, 3, dt), damp(this.cam.position.y, 5.6, 3, dt), this.z + 10.4); this.cam.lookAt(this.cam.position.x, 1, this.z - 7); U.bendx.value = 0; // görüş açısı sabit, yol sağa sola bükülmez
   }
   tick_throw(dt) { for (const c of this.cust) { if (Math.abs(c.z - this.z) < 70) { c.p.update(dt); c.r.scale.setScalar(1 + Math.sin(this.t * 6) * .1); } if (!c.d && c.z > this.z + 5) { c.d = 1; c.p.play('emote-no'); c.r.visible = c.l.visible = false; this.api.pop('Kaçtı!', '#ff8d8d', .8); } } }
   tick_taxi(dt) { const q = this.q; if (this.stop > 0) { this.stop -= dt; if (this.stop <= 0 && q) { q.m.removeFromParent(); q.r.removeFromParent(); q.p?.removeFromParent(); if (q.drop) { this.got++; this.ride = null; this.tip += 10 * this.mood; this.api.snd('coin'); this.api.pop('Bahşiş +' + 10 * this.mood, '#38d67a'); this.bits.burst(q.s * 4, 1.5, this.z, '#38d67a', 18, 5); this.outP = null; this.q = null; if (this.got < this.tot) this.mkZone(this.z - 62); } else { this.ride = 1; this.api.snd('door'); this.mkZone(this.z - 95, 1); } this.hud(); } }

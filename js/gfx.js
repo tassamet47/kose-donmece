@@ -114,8 +114,8 @@ export class Stage {
     this.scene = new T.Scene(); this.scene.background = new T.Color(sky); if (fog) this.scene.fog = new T.Fog(fog[2] || sky, fog[0], fog[1]); this.cam = new T.PerspectiveCamera(fov, V.w / V.h, .1, far);
     this.hemi = new T.HemisphereLight('#eaf3ff', ground, hemi); this.scene.add(this.hemi); const s = this.sun = new T.DirectionalLight('#fff0d4', sun); this.sdir = new T.Vector3(...dir); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); const c = s.shadow.camera; c.left = c.bottom = -shadow; c.right = c.top = shadow; c.far = 60; s.shadow.bias = -.0012; s.shadow.normalBias = .03; this.scene.add(s, s.target); this.bits = new Bits(this.scene); this.sh = 0; this.t = 0; this.follow(0, 0, 0);
   }
-  follow(x, y, z) { this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).add(this.sdir.clone().multiplyScalar(2)); }
-  shake(v) { this.sh = Math.max(this.sh, v); }
+  follow(x, y, z) { x = Math.round(x / 2) * 2; z = Math.round(z / 2) * 2; this.sun.target.position.set(x, y, z); this.sun.position.set(x, y, z).add(this.sdir.clone().multiplyScalar(2)); }
+  shake() { } // ekran sarsıntısı bilerek yok (mide bulantısı)
   tick(dt) { this.t += dt; this.update?.(dt); this.bits.update(dt); if (this.sh > 0) { this.cam.position.x += rnd(-1, 1) * this.sh * .3; this.cam.position.y += rnd(-1, 1) * this.sh * .3; this.sh = Math.max(0, this.sh - dt * 2.2); } }
   project(x, y, z) { _v.set(x, y, z).applyMatrix4(this.cam.matrixWorldInverse); const bz = _v.z * _v.z; _v.y -= bz * U.bend.value; _v.x += bz * U.bendx.value; _v.applyMatrix4(this.cam.projectionMatrix); return [(_v.x + 1) / 2 * V.w, (1 - _v.y) / 2 * V.h, _v.z < 1]; }
   dispose() { this.onDispose?.(); this.scene.traverse(o => { if (o.geometry && !o.geometry.keep) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.skeleton) o.skeleton.dispose(); }); this.sun.shadow.map?.dispose(); }
