@@ -94,6 +94,7 @@ export const COLL = [['balik', 8, 2, 'hp', 4], ['hurda', 10, 2, 'pay', 3], ['bal
 export const LAD = [];
 const add = (id, cat, n, ic, tiers) => LAD.push({ id, cat, n, ic, tiers });
 const JT = { pizza: 'Mahalle Kuryesi', taksi: 'Taksimetre Açık', balik: 'Oltacı', hurda: 'Hurdacı', yikama: 'Pırıl Pırıl', kargo: 'Uzun Yol', vinc: 'Vinççi', koruma: 'Koruma', hacker: 'Sızıntı', yaris: 'Asfalt Kralı', surat: 'Dalga Kıran' };
+add('tur', 'İşler', 'Köşe Başı', 'tur', [[[['3 tura çık', 'run:tur', 3]], { c: 1, d: 10 }], [[['250 köşe dön', 'kose', 250], ['8 köşelik seri yap', 'seri', 8]], { c: 2, d: 15, k: 2 }], [[['60 teslimat yap', 'teslim', 60], ['400 keskin dönüş yap', 'keskin', 400]], { c: 5, d: 40, k: 3 }], [[['4000 köşe dön', 'kose', 4000], ['25 köşelik seri yap', 'seri', 25]], { c: 14, d: 90, k: 6, t: 'Köşe Başı' }]]);
 for (const [i, j] of Object.entries(JOBS)) add('j_' + i, 'İşler', JT[i], '#' + i, [
   [[[`${j.n}: 1 kez bitir`, 'run:' + i, 1]], { c: .8, d: 5 }], [[[`5 kez bitir`, 'run:' + i, 5], [`Bir kez 3 yıldız al`, 'st3:' + i, 1]], { c: 1.5, d: 10, k: 1 }], [[[`20 kez bitir`, 'run:' + i, 20], [`8 kez 3 yıldız al`, 'st3:' + i, 8]], { c: 4, d: 20, k: 2 }], [[[`60 kez bitir`, 'run:' + i, 60], [`Hatasız bitir`, 'perf:' + i, 3]], { c: 10, d: 50, k: 5, t: JT[i] + ' Ustası' }]]);
 for (const [i, x] of Object.entries(BIZ)) add('b_' + i, 'İşletmeler', x.n, i, [

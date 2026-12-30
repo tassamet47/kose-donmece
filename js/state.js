@@ -79,6 +79,11 @@ export function doneJob(id, stars, perfect, sweep) {
   if (!sweep) seriSay(stars); const j = D.JOBS[id], full = quota(id, j.q) > 0, f = starMul(stars) * (full ? 1 : .3); useQ(id); if (stars) { bump('run:' + id); dc('job'); if (j.gather) dc('gather'); } if (stars === 3) bump('st3:' + id); if (perfect) bump('perf:' + id); S.best[id] = Math.max(S.best[id] || 0, stars);
   const r = { c: jobPay(id) * f * (sweep ? 1 : serK()), xp: 12 * f * mul('xp') }; if (j.mat) r.m = [j.mat[0], Math.max(1, j.mat[1] * f * mul('mat') * (1 + S.lv * .02))]; if (stars === 3 && full && !S.day.q['d' + id]) { S.day.q['d' + id] = 1; r.d = 4; } return { ...gain(r), full };
 }
+export const TURQ = 4; export function doneTur(r) { // tur: köşelerden toplanan para
+  const full = quota('tur', TURQ) > 0, f = full ? 1 : .4; useQ('tur'); bump('run:tur'); dc('job'); if (r.tes) { bump('teslim', r.tes); if (Object.keys(r.mats).length) dc('gather'); } bump('kose', r.n); bump('keskin', r.kes); high('seri', r.enS);
+  const rek = S.st['run:tur'] > 1 && S.turR?.[1] === S.lv && r.para > S.turR[0]; if (rek || S.turR?.[1] !== S.lv) S.turR = [r.para, S.lv]; for (const k in r.mats) S.mat[k] += Math.max(1, Math.round(r.mats[k] * mul('mat')));
+  return { ...gain({ c: r.para + r.ek, xp: (6 + Math.min(8, r.n * .16) + r.tes * 1.2) * f * mul('xp') }), full, rek };
+}
 export const canSweep = id => S.day.sweep > 0 && (S.best[id] || 0) >= 3 && quota(id, D.JOBS[id]?.q ?? 1) > 0;
 export function sweep(id) { if (!canSweep(id)) return null; S.day.sweep--; return D.JOBS[id] ? doneJob(id, 2, 0, 1) : doneMission(id, 2, 0, 1); }
 // ---- Araç kaçırma: 4 saatlik vardiyalarda haritada 4 hedef
