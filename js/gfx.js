@@ -55,6 +55,12 @@ export function merge(items, mat = MAT) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere();
   const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m;
 }
+// büyük birleşik modeli karelere böler (köşe verisi ortak, yalnız dizin ayrılır): kameranın görmediği kareler çizilmez, görüntü aynı kalır
+export function karele(m, b = 4) {
+  const g = m.geometry, P = g.attributes.position.array, I = g.index.array, K = new Map(); for (let i = 0; i < I.length; i += 3) { const x = Math.floor((P[I[i] * 3] + P[I[i + 1] * 3] + P[I[i + 2] * 3]) / 3 / b), z = Math.floor((P[I[i] * 3 + 2] + P[I[i + 1] * 3 + 2] + P[I[i + 2] * 3 + 2]) / 3 / b), k = x + ',' + z; let l = K.get(k); if (!l) K.set(k, l = []); l.push(I[i], I[i + 1], I[i + 2]); }
+  const G = new T.Group(); for (const l of K.values()) { const q = new T.BufferGeometry(), B = new T.Box3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); for (const i of l) B.expandByPoint(_v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); q.boundingBox = B; q.boundingSphere = B.getBoundingSphere(new T.Sphere()); const n = new T.Mesh(q, m.material); n.castShadow = n.receiveShadow = true; G.add(n); }
+  Object.defineProperty(G, 'material', { get: () => G.children[0].material, set: v => G.children.forEach(n => n.material = v) }); return G;
+}
 // ---- araç
 const TG = {};
 export function tinted(t, color) {
@@ -105,7 +111,7 @@ const _c = new T.Color();
 // ---- görüntüleyici
 export const V = { r: null, w: 0, h: 0, dpr: 1, stage: null, slow: 0, fps: 60 };
 export function initView(cv) {
-  V.r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; const mob = matchMedia('(pointer: coarse)').matches; if (mob) V.r.shadowMap.type = T.PCFShadowMap; V.hat = new Hat(V.r, { ad: 'kose', tel: mob, isik: [.42, 1.45], a: { ao: .9, aoR: .5, bloom: .5, esik: 1.1, poz: 1.04, doy: 1.02, kon: .1 } }); resize(); addEventListener('resize', resize);
+  V.r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFSoftShadowMap; const mob = matchMedia('(pointer: coarse)').matches; if (mob) V.r.shadowMap.type = T.PCFShadowMap; V.hat = new Hat(V.r, { ad: 'kose', tel: mob, isik: [.42, 1.45], a: { ao: .9, aoR: .5, bloom: .5, esik: 1.1, poz: 1.04, doy: 1.02, kon: .1 } }); V.hat.g.eleme = 0; /* dünya gölgelendiricide bükülüyor, kutu testi yanılır */ resize(); addEventListener('resize', resize);
 }
 export function resize() { V.w = innerWidth; V.h = innerHeight; const mw = Math.min(V.w, V.h * .72); V.w = Math.round(V.w > mw * 1.02 ? mw : V.w); V.hat.boyut(V.w, V.h); document.documentElement.style.setProperty('--vw', V.w / 100 + 'px'); V.stage?.resize?.(); if (V.stage) fit(V.stage); }
 function fit(s) { s.cam.aspect = V.w / V.h; s.cam.updateProjectionMatrix(); }
