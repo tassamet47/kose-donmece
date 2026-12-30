@@ -6,7 +6,7 @@ export const on = (e, f) => (L[e] ||= []).push(f); export const emit = (e, ...a)
 const R = () => env.rnd(), pick = a => a[Math.floor(R() * a.length)];
 export const today = (t = env.now()) => { const d = new Date(t - 4 * HR); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };   // gün 04:00'te değişir
 export const tillReset = () => { const d = new Date(env.now() - 4 * HR); d.setHours(24, 0, 0, 0); return d - (env.now() - 4 * HR); };
-const fresh = () => ({ v: 1, name: '', cash: 0, dia: 20, xp: 0, lv: 1, st: {}, mat: { hurda: 0, devre: 0, balik: 0, celik: 0 }, cars: { sedan: { k: 5 } }, car: 'sedan', boat: '', fam: {}, cry: 0, guns: { a: 0 }, gun: 'a', vest: 0, pat: {}, crew: {}, mate: '', cards: 1, pity: 0, biz: {}, gates: {}, floor: 0, idle: env.now(), coll: 0, collD: 0, lad: {}, titles: [], title: '', best: {}, spots: {}, streak: 0, streakD: 0, start: env.now(), day: null, hist: [], set: { snd: 1, mus: 1, vib: 1, q: 0 }, tut: 0 });
+const fresh = () => ({ v: 1, name: '', cash: 0, dia: 20, xp: 0, lv: 1, st: {}, mat: { hurda: 0, devre: 0, balik: 0, celik: 0 }, cars: { sedan: { k: 5 } }, car: 'sedan', boat: '', fam: {}, cry: 0, guns: { a: 0 }, gun: 'a', vest: 0, pat: {}, crew: {}, mate: '', cards: 1, pity: 0, biz: {}, gates: {}, floor: 0, idle: env.now(), coll: 0, collD: 0, lad: {}, titles: [], title: '', best: {}, spots: {}, streak: 0, streakD: 0, seri: 0, start: env.now(), day: null, hist: [], set: { snd: 1, mus: 1, vib: 1, q: 0 }, tut: 0 });
 const newDay = () => ({ d: today(), c: {}, q: {}, ch: 0, spC: 0, spD: 0, rbC: 0, rbD: 0, est: 0, coll: 0, free: 1, sweep: 3, sale: {}, earnC: 0, earnD: 0, earnX: 0, done: 0, xp0: S.xp, lv0: S.lv });
 export function load(str) {
   let o = null; try { o = JSON.parse(str ?? env.store?.getItem(KEY)); } catch { } const f = fresh();
@@ -72,13 +72,15 @@ export function chest(i) { if (S.day.ch !== i || pts() < D.CHESTS[i][0]) return 
 // ---- Oyunlar. id: iş ya da işletme anahtarı
 export const quota = (id, n = 2) => Math.max(0, n - (S.day.q[id] || 0)); const useQ = id => S.day.q[id] = (S.day.q[id] || 0) + 1;
 export const starMul = s => [.25, .6, .8, 1][s];
+// Kusursuz seri: art arda 3 yıldızlı işler ücreti %5'er artırır (en çok %25). Otomatik bitirme seriyi ne artırır ne bozar.
+export const serK = () => 1 + Math.min(5, Math.max(0, (S.seri || 0) - 1)) * .05; export const seriBit = () => { S.seri = 0; dirty(); }; const seriSay = st => { S.seri = st === 3 ? (S.seri || 0) + 1 : 0; };
 export const jobPay = id => D.nice(u() * D.JOBS[id].p * mul('pay'));
 export function doneJob(id, stars, perfect, sweep) {
-  const j = D.JOBS[id], full = quota(id, j.q) > 0, f = starMul(stars) * (full ? 1 : .3); useQ(id); if (stars) { bump('run:' + id); dc('job'); if (j.gather) dc('gather'); } if (stars === 3) bump('st3:' + id); if (perfect) bump('perf:' + id); S.best[id] = Math.max(S.best[id] || 0, stars);
-  const r = { c: jobPay(id) * f, xp: 12 * f * mul('xp') }; if (j.mat) r.m = [j.mat[0], Math.max(1, j.mat[1] * f * mul('mat') * (1 + S.lv * .02))]; if (stars === 3 && full && !S.day.q['d' + id]) { S.day.q['d' + id] = 1; r.d = 4; } return { ...gain(r), full };
+  if (!sweep) seriSay(stars); const j = D.JOBS[id], full = quota(id, j.q) > 0, f = starMul(stars) * (full ? 1 : .3); useQ(id); if (stars) { bump('run:' + id); dc('job'); if (j.gather) dc('gather'); } if (stars === 3) bump('st3:' + id); if (perfect) bump('perf:' + id); S.best[id] = Math.max(S.best[id] || 0, stars);
+  const r = { c: jobPay(id) * f * (sweep ? 1 : serK()), xp: 12 * f * mul('xp') }; if (j.mat) r.m = [j.mat[0], Math.max(1, j.mat[1] * f * mul('mat') * (1 + S.lv * .02))]; if (stars === 3 && full && !S.day.q['d' + id]) { S.day.q['d' + id] = 1; r.d = 4; } return { ...gain(r), full };
 }
 export const canSweep = id => S.day.sweep > 0 && (S.best[id] || 0) >= 3 && quota(id, D.JOBS[id]?.q ?? 1) > 0;
-export function sweep(id) { if (!canSweep(id)) return null; S.day.sweep--; return D.JOBS[id] ? doneJob(id, 2, 0, 1) : doneMission(id, 2, 0); }
+export function sweep(id) { if (!canSweep(id)) return null; S.day.sweep--; return D.JOBS[id] ? doneJob(id, 2, 0, 1) : doneMission(id, 2, 0, 1); }
 // ---- Araç kaçırma: 4 saatlik vardiyalarda haritada 4 hedef
 export const shift = () => Math.floor((env.now() - 4 * HR) / (4 * HR)); export const shiftLeft = () => 4 * HR - ((env.now() - 4 * HR) % (4 * HR));
 export function targets() { const s = shift(); let h = s * 7919 % 99991; const rr = () => (h = (h * 16807 + 11) % 2147483647) / 2147483647; const a = Object.keys(D.CARS).filter(i => !lock(D.CARS[i].lv)), out = []; rr(); while (out.length < Math.min(4, a.length)) { const i = a[Math.floor(rr() * a.length)]; if (!out.includes(i) && rr() < [1, .8, .5, .25][D.CARS[i].r]) out.push(i); } return out.map(i => ({ id: i, gone: S.spots[s]?.includes(i) })); }
@@ -125,7 +127,7 @@ export const collectAll = () => { let c = 0; for (const i in S.biz) c += collect
 export const stockCost = id => { const s = tickBiz(id), n = stockH(id) - s.s; return n < .5 ? 0 : D.nice(bizDay(id) / 24 * n * .35); };
 export function buyStock(id) { const c = stockCost(id); if (!c || !pay(c)) return false; S.biz[id].s = stockH(id); dirty(); return true; }
 export const missionPay = id => D.nice(bizDay(id) * .35 + u() * .6);
-export function doneMission(id, stars, perfect) { const s = tickBiz(id), full = quota(id, 1) > 0, f = starMul(stars) * (full ? 1 : .3); useQ(id); if (stars) { s.s = Math.max(s.s, stockH(id) * [0, .6, .8, 1][stars]); bump('run:' + id); dc('mission'); } if (stars === 3) bump('st3:' + id); S.best[id] = Math.max(S.best[id] || 0, stars); return { ...gain({ c: missionPay(id) * f, xp: 15 * f * mul('xp'), d: stars === 3 && full ? 3 : 0 }), full, stock: 1 }; }
+export function doneMission(id, stars, perfect, sweep) { if (!sweep) seriSay(stars); const s = tickBiz(id), full = quota(id, 1) > 0, f = starMul(stars) * (full ? 1 : .3); useQ(id); if (stars) { s.s = Math.max(s.s, stockH(id) * [0, .6, .8, 1][stars]); bump('run:' + id); dc('mission'); } if (stars === 3) bump('st3:' + id); S.best[id] = Math.max(S.best[id] || 0, stars); return { ...gain({ c: missionPay(id) * f * (sweep ? 1 : serK()), xp: 15 * f * mul('xp'), d: stars === 3 && full ? 3 : 0 }), full, stock: 1 }; }
 export const upgCost = (id, k) => { const l = S.biz[id].u[k]; return D.nice(bizPrice(id) * ({ ekip: .34, usta: .12, kasa: .12 })[k] * 1.32 ** (l - 1)); };
 export function upg(id, k) { const s = tickBiz(id); if (s.u[k] >= 20 || !pay(upgCost(id, k))) return false; s.u[k]++; dc('upgrade'); high('bmax:' + id, s.u[k]); high('bmin:' + id, Math.min(...Object.values(s.u))); dirty(); return true; }
 export function boss(id, c) { for (const i in S.biz) { if (S.biz[i].m === c) { tickBiz(i); S.biz[i].m = ''; } } tickBiz(id); S.biz[id].m = c; if (c) high('boss:' + id, 1); dirty(); }
